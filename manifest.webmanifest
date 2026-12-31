@@ -1,20 +1,43 @@
 {
   "id": "./",
-  "name": "شركة RS — نظام المهام",
-  "short_name": "شركة RS",
-  "description": "نظام المهام اليومية لفريق شركة RS",
+  "name": "RS Agency",
+  "short_name": "RS Agency",
+  "description": "نظام المهام اليومية لفريق RS Agency",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#110b08",
-  "theme_color": "#110b08",
-  "categories": ["productivity", "business"],
+  "background_color": "#11142e",
+  "theme_color": "#11142e",
+  "categories": [
+    "productivity",
+    "business"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

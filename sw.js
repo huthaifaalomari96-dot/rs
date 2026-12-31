@@ -1,6 +1,6 @@
 /* RS app shell — caches only this small wrapper; the system itself always loads live.
    Also receives push notifications (encrypted by the RS system) and shows them. */
-const VERSION = 'rs-app-v3';
+const VERSION = 'rs-app-v4';
 const SHELL = [
   './',
   './index.html',
@@ -53,7 +53,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { try { d = { b: e.data.text() }; } catch (__) { d = {}; } }
-  const title = d.t || '🔔 شركة RS';
+  const title = d.t || '🔔 RS Agency';
   const body = d.b || 'عندك تنبيه جديد بنظام المهام';
   e.waitUntil((async () => {
     if (typeof d.n === 'number' && self.navigator && 'setAppBadge' in self.navigator) {
