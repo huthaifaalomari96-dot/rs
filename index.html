@@ -146,7 +146,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
    if (pendingTask) { toInner({ rs: 'openTask', id: pendingTask }); pendingTask = ''; }
    pushInit();
   }
-  if (d.rs === 'logout') { user = null; if (d.explicit) pushOff(); hidePill('push'); }
+  if (d.rs === 'logout') { user = null; LS.set('rs_tok', null); if (d.explicit) pushOff(); hidePill('push'); }
+  // الآيفون بيمسح تخزين النظام جوّا الإطار، فبنحفظ رمز الدخول هون وبنرجّعه للنظام لما يطلبه
+  if (d.rs === 'tok') { var tk = String(d.t || ''); if (/^[A-Za-z0-9-]{20,80}$/.test(tk)) LS.set('rs_tok', tk); }
+  if (d.rs === 'getTok' && /\.googleusercontent\.com$/.test(o)) {
+   try { if (e.source && e.source.top === window) e.source.postMessage({ rs: 'tok', t: LS.get('rs_tok') || '' }, o); } catch (err) {}
+  }
   if (d.rs === 'pushOk') { LS.set('rs_push_fail', null); }
  });
 

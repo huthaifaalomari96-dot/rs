@@ -1,6 +1,6 @@
 /* RS app shell — caches only this small wrapper; the system itself always loads live.
    Also receives push notifications (encrypted by the RS system) and shows them. */
-const VERSION = 'rs-app-v2';
+const VERSION = 'rs-app-v3';
 const SHELL = [
   './',
   './index.html',
