@@ -102,16 +102,19 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
  var APP = 'https://script.google.com/macros/s/AKfycbxkqgaCU_4UVG8yNkRX1ElRJip_-DV924FGw2OEwwYSAuffHAxqb5uQDxET-QqgAToKmA/exec';
  var $ = function(id){return document.getElementById(id)};
  var frame = $('app'), splash = $('splash'), off = $('off'), inst = $('inst');
- var loaded = false, started = 0, slowT, failT;
+ var loaded = false, slowT, failT;
  var LS = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
-           set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+           set:function(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+ var inner = null, user = null;                 // نافذة النظام جوّا الإطار + الموظف المسجّل
+ var pendingTask = new URLSearchParams(location.search).get('task') || '';
+ if (pendingTask) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
 
- function hideSplash(){ if(splash.classList.contains('gone')) return; splash.classList.add('gone'); clearTimeout(slowT); clearTimeout(failT); setTimeout(maybeInstall, 1200); }
+ function hideSplash(){ if(splash.classList.contains('gone')) return; splash.classList.add('gone'); clearTimeout(slowT); clearTimeout(failT); setTimeout(nextPill, 1200); }
  function showOffline(){ off.hidden = false; }
  function hideOffline(){ off.hidden = true; }
 
  function start(){
-  loaded = false; started = Date.now();
+  loaded = false;
   splash.classList.remove('gone'); $('slow').classList.remove('on');
   clearTimeout(slowT); clearTimeout(failT);
   slowT = setTimeout(function(){ $('slow').classList.add('on'); }, 7000);
@@ -125,60 +128,124 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
   loaded = true;
   setTimeout(hideSplash, 350);
  });
+ function toInner(m){ if (inner) try { inner.win.postMessage(m, inner.origin); } catch (e) {} }
 
- // messages from the system inside (optional: ready / unread badge)
+ // رسائل من النظام: جاهز / عدد الإشعارات / مين مسجّل دخول / خروج
  window.addEventListener('message', function(e){
   var o = String(e.origin || '');
   if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(o)) return;
   var d = e.data; if (!d || typeof d !== 'object' || d.rs == null) return;
+  if (e.source) inner = { win: e.source, origin: o };
   if (d.rs === 'ready') hideSplash();
   if (d.rs === 'badge' && 'setAppBadge' in navigator) {
    var n = Math.max(0, parseInt(d.n, 10) || 0);
    try { n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (err) {}
   }
+  if (d.rs === 'user') {
+   user = { id: String(d.id || ''), name: String(d.name || ''), key: String(d.key || '') };
+   if (pendingTask) { toInner({ rs: 'openTask', id: pendingTask }); pendingTask = ''; }
+   pushInit();
+  }
+  if (d.rs === 'logout') { user = null; if (d.explicit) pushOff(); hidePill('push'); }
+  if (d.rs === 'pushOk') { LS.set('rs_push_fail', null); }
  });
 
  window.addEventListener('offline', function(){ if (!loaded) showOffline(); });
  window.addEventListener('online', function(){ if (!off.hidden || !loaded) start(); });
  $('retry').addEventListener('click', start);
 
- // ---------- install prompt ----------
+ // ---------- البطاقة تحت: تثبيت التطبيق / تفعيل الإشعارات ----------
  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
- var deferred = null;
+ var deferred = null, pillKind = '';
  var ua = navigator.userAgent || '';
  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
  var isIOSSafari = isIOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
- var DKEY = 'rs_inst_dismissed';
- function dismissed(){ var t = +LS.get(DKEY) || 0; return Date.now() - t < 14 * 864e5; }
+ var DKEY = 'rs_inst_dismissed', PKEY = 'rs_push_dismissed';
+ function dismissedAt(k, days){ var t = +LS.get(k) || 0; return Date.now() - t < days * 864e5; }
 
  window.addEventListener('beforeinstallprompt', function(e){
   e.preventDefault(); deferred = e;
-  if (splash.classList.contains('gone')) maybeInstall();
+  if (splash.classList.contains('gone')) nextPill();
  });
- window.addEventListener('appinstalled', function(){ inst.hidden = true; deferred = null; LS.set(DKEY, String(Date.now() + 3650 * 864e5)); });
+ window.addEventListener('appinstalled', function(){ if (pillKind === 'install') hidePill(); deferred = null; LS.set(DKEY, String(Date.now() + 3650 * 864e5)); });
 
- function pill(html){
+ function hidePill(kind){ if (!kind || pillKind === kind) { inst.hidden = true; pillKind = ''; } }
+ function pill(kind, html, dkey){
   inst.innerHTML = '<div class="pill"><img src="icon-192.png" alt="">' + html +
    '<button class="x" type="button" aria-label="إخفاء" data-x>×</button></div>';
-  inst.hidden = false;
-  inst.querySelector('[data-x]').onclick = function(){ inst.hidden = true; LS.set(DKEY, String(Date.now())); };
+  inst.hidden = false; pillKind = kind;
+  inst.querySelector('[data-x]').onclick = function(){ hidePill(); LS.set(dkey, String(Date.now())); setTimeout(nextPill, 400); };
  }
- function maybeInstall(){
-  if (standalone || dismissed() || !inst.hidden) return;
+ function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext && (!isIOS || standalone); }
+ function nextPill(){
+  if (!splash.classList.contains('gone') || pillKind) return;
+  // 1) الإشعارات أهم: بتطلع بعد تسجيل الدخول إذا لسا مش مفعّلة
+  if (user && user.key && pushSupported() && Notification.permission === 'default' && !dismissedAt(PKEY, 3)) {
+   pill('push', '<div class="t"><b>🔔 فعّل الإشعارات</b>عشان توصلك المهام الجديدة حتى والتطبيق مسكّر</div><button class="go" type="button" data-go>فعّل</button>', PKEY);
+   inst.querySelector('[data-go]').onclick = function(){ hidePill(); pushEnable(); };
+   return;
+  }
+  // 2) التثبيت
+  if (standalone || dismissedAt(DKEY, 14)) return;
   if (deferred) {
-   pill('<div class="t"><b>ثبّت تطبيق RS</b>افتح النظام من أيقونة على شاشتك</div><button class="go" type="button" data-go>تثبيت</button>');
+   pill('install', '<div class="t"><b>ثبّت تطبيق RS</b>افتح النظام من أيقونة على شاشتك</div><button class="go" type="button" data-go>تثبيت</button>', DKEY);
    inst.querySelector('[data-go]').onclick = function(){
-    var p = deferred; deferred = null; inst.hidden = true;
+    var p = deferred; deferred = null; hidePill();
     p.prompt(); if (p.userChoice) p.userChoice.then(function(r){ if (r && r.outcome !== 'accepted') LS.set(DKEY, String(Date.now())); });
    };
   } else if (isIOSSafari) {
-   pill('<div class="t"><b>ثبّت تطبيق RS على الآيفون</b>اضغط <svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="#ff8a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> مشاركة، بعدين «إضافة إلى الشاشة الرئيسية»</div>');
+   pill('install', '<div class="t"><b>ثبّت تطبيق RS على الآيفون</b>اضغط <svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="#ff8a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> مشاركة، بعدين «إضافة إلى الشاشة الرئيسية». بعدها بتقدر تفعّل الإشعارات</div>', DKEY);
   }
  }
 
- // ---------- service worker ----------
+ // ---------- إشعارات الموبايل ----------
+ function b64u(s){ s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+ function sameKey(sub, key){ try { var a = new Uint8Array(sub.options.applicationServerKey), b = b64u(key); if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; } catch (e) { return false; } }
+ function device(){ return (isIOS ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'جهاز') + (standalone ? ' · تطبيق' : ' · متصفح'); }
+ function swReady(){ return Promise.race([navigator.serviceWorker.ready, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('sw')); }, 8000); })]); }
+ function subscribe(quiet){
+  return swReady().then(function(reg){
+   return reg.pushManager.getSubscription().then(function(sub){
+    if (sub && sameKey(sub, user.key)) return sub;
+    return (sub ? sub.unsubscribe() : Promise.resolve()).then(function(){
+     return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(user.key) });
+    });
+   });
+  }).then(function(sub){
+   var j = sub.toJSON();
+   var same = LS.get('rs_push_user') === user.id && LS.get('rs_push_ep') === j.endpoint && Date.now() - (+LS.get('rs_push_at') || 0) < 864e5;
+   if (quiet && same) return;
+   toInner({ rs: 'pushSub', sub: j, ua: device(), quiet: !!quiet });
+   LS.set('rs_push_user', user.id); LS.set('rs_push_ep', j.endpoint); LS.set('rs_push_at', String(Date.now()));
+  });
+ }
+ function pushInit(){
+  if (!user || !user.key || !pushSupported()) { nextPill(); return; }
+  if (Notification.permission === 'granted') subscribe(true).catch(function(){});
+  else nextPill();
+ }
+ function pushEnable(){
+  if (!user) return;
+  Promise.resolve(Notification.requestPermission()).then(function(p){
+   if (p === 'granted') return subscribe(false);
+   if (p === 'denied') pill('push', '<div class="t"><b>الإشعارات مسكّرة</b>بتقدر تفتحها من إعدادات المتصفح أو الموبايل لموقع التطبيق</div>', PKEY);
+  }).catch(function(){
+   pill('push', '<div class="t"><b>ما زبط تفعيل الإشعارات</b>جرّب كمان شوي، أو من متصفح Chrome</div>', PKEY);
+  });
+ }
+ function pushOff(){
+  ['rs_push_user', 'rs_push_ep', 'rs_push_at'].forEach(function(k){ LS.set(k, null); });
+  if (!('serviceWorker' in navigator)) return;
+  swReady().then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(s){ if (s) return s.unsubscribe(); }).catch(function(){});
+ }
+
+ // ---------- service worker: تخزين الغلاف + استقبال الإشعارات ----------
  if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  navigator.serviceWorker.addEventListener('message', function(e){
+   var d = e.data || {};
+   if (d.rs === 'openTask' && d.id) { if (user) toInner({ rs: 'openTask', id: d.id }); else pendingTask = d.id; }
+  });
  }
 
  start();
