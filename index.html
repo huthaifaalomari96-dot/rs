@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شركة RS — نظام المهام</title>
+<meta name="description" content="نظام المهام اليومية لفريق شركة RS">
+<meta name="theme-color" content="#110b08">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="شركة RS">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500&family=Readex+Pro:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#110b08;--ink:#f7efe7;--mu:#c2ab98;--o:#f26522;--o2:#ff8a4c;--s2:#231811;--ln:#3a2719}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;
+ font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;top:env(safe-area-inset-top,0);bottom:env(safe-area-inset-bottom,0);
+ left:env(safe-area-inset-left,0);right:env(safe-area-inset-right,0);background:var(--bg)}
+#app{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+/* splash */
+#splash{position:fixed;inset:0;z-index:5;display:grid;place-items:center;text-align:center;
+ background:radial-gradient(60% 45% at 50% 40%,#3a2216 0%,#1c110d 55%,var(--bg) 100%);
+ transition:opacity .45s ease,visibility .45s}
+#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+.sp{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px}
+.masc{width:118px;height:auto;filter:drop-shadow(0 18px 30px #f2652240);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.sp h1{margin:14px 0 0;font:700 30px/1.2 "Readex Pro",system-ui,sans-serif;letter-spacing:-.3px}
+.sp h1 b{color:var(--o)}
+.sp p{margin:0;color:var(--mu);font-size:14px}
+.dots{display:flex;gap:7px;margin-top:22px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--o);opacity:.25;animation:dt 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dt{40%{opacity:1;transform:translateY(-3px)}}
+#slow{min-height:20px;margin-top:10px;color:var(--mu);font-size:13px;opacity:0;transition:opacity .4s}
+#slow.on{opacity:1}
+/* offline */
+#off{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#110b08f2;padding:24px}
+#off[hidden]{display:none}
+.card{max-width:340px;width:100%;background:var(--s2);border:1px solid var(--ln);border-radius:20px;padding:22px;text-align:center}
+.card h2{margin:6px 0 6px;font:700 19px/1.3 "Readex Pro",system-ui,sans-serif}
+.card p{margin:0 0 16px;color:var(--mu);font-size:14px;line-height:1.7}
+.btn{appearance:none;border:0;border-radius:14px;padding:12px 18px;width:100%;font:600 15px "IBM Plex Sans Arabic",system-ui,sans-serif;
+ background:var(--o);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--mu);margin-top:6px}
+/* install */
+#inst{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0));display:flex;justify-content:center;
+ pointer-events:none}
+#inst[hidden]{display:none}
+.pill{pointer-events:auto;display:flex;align-items:center;gap:10px;background:#231811f5;border:1px solid var(--ln);border-radius:16px;
+ padding:10px 12px;box-shadow:0 12px 32px #0008;max-width:420px;width:100%;animation:up .35s ease}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+.pill img{width:38px;height:38px;border-radius:10px;flex:none}
+.pill .t{flex:1;font-size:13.5px;line-height:1.5}
+.pill .t b{display:block;font-size:14.5px}
+.pill .go{appearance:none;border:0;border-radius:12px;background:var(--o);color:#fff;font:600 14px "IBM Plex Sans Arabic",system-ui,sans-serif;padding:9px 14px;cursor:pointer;flex:none}
+.pill .x{appearance:none;border:0;background:transparent;color:var(--mu);font-size:20px;line-height:1;padding:4px 6px;cursor:pointer;flex:none}
+.ios-share{display:inline-block;width:15px;height:15px;vertical-align:-2px}
+@media (prefers-reduced-motion:reduce){.masc,.dots i{animation:none}.dots i{opacity:.7}}
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="app" title="شركة RS — نظام المهام"
+ allow="camera *; microphone *; geolocation *; clipboard-read *; clipboard-write *; fullscreen *; autoplay *; display-capture *"
+ allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+
+<div id="splash" role="status" aria-live="polite">
+ <div class="sp">
+  <svg class="masc" aria-hidden="true" viewBox="0 0 200 232"><defs><radialGradient id="GB_S" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#ffa060"/><stop offset=".5" stop-color="#f26522"/><stop offset="1" stop-color="#a8401a"/></radialGradient><radialGradient id="GA_S" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff2df"/><stop offset=".45" stop-color="#ffd2a0"/><stop offset="1" stop-color="#ffd2a000"/></radialGradient></defs><ellipse cx="100" cy="224" rx="56" ry="7" fill="#000" opacity=".45"/><g class="bob"><rect x="70" y="194" width="22" height="26" rx="10" fill="#b4461a"/><rect x="108" y="194" width="22" height="26" rx="10" fill="#b4461a"/><line x1="100" y1="40" x2="100" y2="16" stroke="#b4461a" stroke-width="6" stroke-linecap="round"/><circle class="antg" cx="100" cy="12" r="20" fill="url(#GA_S)"/><circle cx="100" cy="12" r="8" fill="#ffe7c8"/><path d="M38 128 q-26 14 -22 44" stroke="#e05a1e" stroke-width="17" stroke-linecap="round" fill="none"/><g class="armR"><path d="M162 126 q26 -8 30 -40" stroke="#e05a1e" stroke-width="17" stroke-linecap="round" fill="none"/><circle cx="192" cy="82" r="12" fill="#f26522"/></g><rect x="30" y="38" width="140" height="166" rx="70" fill="url(#GB_S)"/><path d="M60 52 q30 -14 62 -6" stroke="#ffffff55" stroke-width="7" stroke-linecap="round" fill="none"/><rect x="46" y="72" width="108" height="68" rx="32" fill="#1c110d"/><g class="eyes"><rect x="72" y="90" width="17" height="28" rx="8.5" fill="#ffe3c2"/><rect x="111" y="90" width="17" height="28" rx="8.5" fill="#ffe3c2"/></g><path d="M86 125 q14 9 28 0" stroke="#ffe3c2" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="76" y="156" width="48" height="26" rx="13" fill="#ffffff2e"/><text x="100" y="175" text-anchor="middle" font-family="Readex Pro" font-weight="700" font-size="16" fill="#fff">RS</text></g></svg>
+  <h1>شركة <b>RS</b></h1>
+  <p>نظام المهام اليومية للفريق</p>
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="slow">الاتصال بطيء شوي… لحظة</div>
+ </div>
+</div>
+
+<div id="off" hidden role="alert">
+ <div class="card">
+  <div style="font-size:34px">📡</div>
+  <h2>ما في اتصال بالإنترنت</h2>
+  <p>النظام بيحتاج إنترنت. أول ما يرجع الاتصال رح يفتح لحاله.</p>
+  <button class="btn" id="retry" type="button">جرّب مرة ثانية</button>
+ </div>
+</div>
+
+<div id="inst" hidden></div>
+
+<script>
+(function(){
+ 'use strict';
+ var APP = 'https://script.google.com/macros/s/AKfycbxkqgaCU_4UVG8yNkRX1ElRJip_-DV924FGw2OEwwYSAuffHAxqb5uQDxET-QqgAToKmA/exec';
+ var $ = function(id){return document.getElementById(id)};
+ var frame = $('app'), splash = $('splash'), off = $('off'), inst = $('inst');
+ var loaded = false, started = 0, slowT, failT;
+ var LS = {get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
+           set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+ function hideSplash(){ if(splash.classList.contains('gone')) return; splash.classList.add('gone'); clearTimeout(slowT); clearTimeout(failT); setTimeout(maybeInstall, 1200); }
+ function showOffline(){ off.hidden = false; }
+ function hideOffline(){ off.hidden = true; }
+
+ function start(){
+  loaded = false; started = Date.now();
+  splash.classList.remove('gone'); $('slow').classList.remove('on');
+  clearTimeout(slowT); clearTimeout(failT);
+  slowT = setTimeout(function(){ $('slow').classList.add('on'); }, 7000);
+  failT = setTimeout(hideSplash, 20000);
+  if (navigator.onLine === false) { showOffline(); return; }
+  hideOffline();
+  frame.src = APP;
+ }
+ frame.addEventListener('load', function(){
+  if (!frame.getAttribute('src')) return;
+  loaded = true;
+  setTimeout(hideSplash, 350);
+ });
+
+ // messages from the system inside (optional: ready / unread badge)
+ window.addEventListener('message', function(e){
+  var o = String(e.origin || '');
+  if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(o)) return;
+  var d = e.data; if (!d || typeof d !== 'object' || d.rs == null) return;
+  if (d.rs === 'ready') hideSplash();
+  if (d.rs === 'badge' && 'setAppBadge' in navigator) {
+   var n = Math.max(0, parseInt(d.n, 10) || 0);
+   try { n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (err) {}
+  }
+ });
+
+ window.addEventListener('offline', function(){ if (!loaded) showOffline(); });
+ window.addEventListener('online', function(){ if (!off.hidden || !loaded) start(); });
+ $('retry').addEventListener('click', start);
+
+ // ---------- install prompt ----------
+ var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+ var deferred = null;
+ var ua = navigator.userAgent || '';
+ var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+ var isIOSSafari = isIOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
+ var DKEY = 'rs_inst_dismissed';
+ function dismissed(){ var t = +LS.get(DKEY) || 0; return Date.now() - t < 14 * 864e5; }
+
+ window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault(); deferred = e;
+  if (splash.classList.contains('gone')) maybeInstall();
+ });
+ window.addEventListener('appinstalled', function(){ inst.hidden = true; deferred = null; LS.set(DKEY, String(Date.now() + 3650 * 864e5)); });
+
+ function pill(html){
+  inst.innerHTML = '<div class="pill"><img src="icon-192.png" alt="">' + html +
+   '<button class="x" type="button" aria-label="إخفاء" data-x>×</button></div>';
+  inst.hidden = false;
+  inst.querySelector('[data-x]').onclick = function(){ inst.hidden = true; LS.set(DKEY, String(Date.now())); };
+ }
+ function maybeInstall(){
+  if (standalone || dismissed() || !inst.hidden) return;
+  if (deferred) {
+   pill('<div class="t"><b>ثبّت تطبيق RS</b>افتح النظام من أيقونة على شاشتك</div><button class="go" type="button" data-go>تثبيت</button>');
+   inst.querySelector('[data-go]').onclick = function(){
+    var p = deferred; deferred = null; inst.hidden = true;
+    p.prompt(); if (p.userChoice) p.userChoice.then(function(r){ if (r && r.outcome !== 'accepted') LS.set(DKEY, String(Date.now())); });
+   };
+  } else if (isIOSSafari) {
+   pill('<div class="t"><b>ثبّت تطبيق RS على الآيفون</b>اضغط <svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="#ff8a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> مشاركة، بعدين «إضافة إلى الشاشة الرئيسية»</div>');
+  }
+ }
+
+ // ---------- service worker ----------
+ if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+ }
+
+ start();
+})();
+</script>
+</body>
+</html>
